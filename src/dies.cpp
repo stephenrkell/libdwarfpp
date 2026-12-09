@@ -5122,6 +5122,11 @@ namespace dwarf
 				case DW_LANG_C89:
 				case DW_LANG_C_plus_plus:
 				case DW_LANG_C99:
+				/* DWARF 5 */
+				case DW_LANG_C11:
+				case DW_LANG_C_plus_plus_03:
+				case DW_LANG_C_plus_plus_11:
+				case DW_LANG_C_plus_plus_14:
 					return opt<Dwarf_Unsigned>(0UL);
 				case DW_LANG_Fortran77:
 				case DW_LANG_Fortran90:
