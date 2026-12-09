@@ -64,8 +64,11 @@ int main(int argc, char **argv)
 	 * this deduplication, as a side effect of our use of interval_map, 
 	 * so our output is more compact. To compensate for this, we use 
 	 * uniq to filter out successive identical lines, ignoring the first
-	 * 16 characters i.e. the base address of the interval. */
-	FILE *pipein = popen((string("diff -u /dev/stdin /dev/fd/3 3<<END\n$( readelf -wF ") + argv[1] + " | uniq -s16 )\nEND").c_str(), "w");
+	 * 16 characters i.e. the base address of the interval.
+	 * Newer readelf also dumps .eh_frame_hdr first; we don't print that, so drop it. */
+	FILE *pipein = popen((string("diff -u /dev/stdin /dev/fd/3 3<<END\n$( readelf -wF ") + argv[1]
+		+ " | sed '/^Contents of the \\.eh_frame_hdr section:/,/^Contents of the \\.eh_frame section:/{/^Contents of the \\.eh_frame section:/!d}'"
+		+ " | uniq -s16 )\nEND").c_str(), "w");
 	assert(pipein);
 	
 	while (data_pos < data_end)
