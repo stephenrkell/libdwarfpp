@@ -54,7 +54,10 @@ int main(int argc, char **argv)
 	const char *data_pos = data_start;
 	
 	// now diff this string against what readelf gives us
-	FILE *pipein = popen((string("diff -u /dev/stdin /dev/fd/3 3<<END\n$( readelf -wf ") + argv[1] + ")\nEND").c_str(), "w");
+	// (newer readelf also dumps .eh_frame_hdr first; we don't print that, so drop it)
+	FILE *pipein = popen((string("diff -u /dev/stdin /dev/fd/3 3<<END\n$( readelf -wf ") + argv[1]
+		+ " | sed '/^Contents of the \\.eh_frame_hdr section:/,/^Contents of the \\.eh_frame section:/{/^Contents of the \\.eh_frame section:/!d}'"
+		+ " )\nEND").c_str(), "w");
 	assert(pipein);
 	
 	while (data_pos < data_end)
