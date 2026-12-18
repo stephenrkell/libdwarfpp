@@ -269,7 +269,8 @@ namespace dwarf
 			
 			// find our dwarf spec
 			Dwarf_Off cu_offset = d.enclosing_cu_offset_here();
-			dwarf::spec::abstract_def& spec = r.cu_pos(cu_offset).spec_here();
+			auto cu = r.cu_pos(cu_offset);
+			dwarf::spec::abstract_def& spec = cu.spec_here();
 
 			if (retval != DW_DLV_OK) goto fail; // retval set by whatform() above
 			Dwarf_Half attr; 
@@ -277,6 +278,15 @@ namespace dwarf
 			if (retval != DW_DLV_OK) goto fail;
 			
 			cls = spec.get_interp(attr, orig_form);
+			/* Since DWARF4, loclistptr is DW_FORM_sec_offset, so a data4/data8 is
+			 * a constant if the attr allows one (e.g. a member offset >= 64kB). */
+			if ((orig_form == DW_FORM_data4 || orig_form == DW_FORM_data8)
+				&& (cls & ~spec::interp::FLAGS) == spec::interp::loclistptr
+				&& cu->get_version_stamp() >= 4)
+			{
+				int const_cls = spec.get_interp(attr, DW_FORM_udata);
+				if (const_cls != spec::interp::EOL) cls = const_cls;
+			}
 			switch(cls & ~spec::interp::FLAGS)
 			{
 				case spec::interp::string:
