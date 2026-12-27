@@ -422,6 +422,7 @@ pair_type name[] = { \
 							make_decl(DW_FORM_sec_offset, interp::reference, interp::lineptr, interp::loclistptr, interp::macptr, interp::rangelistptr) \
 							make_decl(DW_FORM_exprloc, interp::exprloc, interp::EOL ) \
 							make_decl(DW_FORM_flag_present, interp::flag ) \
+							make_decl(DW_FORM_loclistx, interp::loclistptr ) \
 							last_decl(DW_FORM_ref_sig8, interp::reference ) 
 
 
