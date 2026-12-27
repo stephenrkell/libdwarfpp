@@ -315,7 +315,7 @@ namespace dwarf
 		 * free. Ranges are keyed on the owning DIE; srcfile strings belong to
 		 * libdw. Both return DW_DLV_{OK,NO_ENTRY,ERROR}. */
 		int  dwarfpp_get_ranges(Dwarf_Die die, std::vector<Dwarf_Ranges>& out);
-		int  dwarfpp_srcfiles(Dwarf_Die die, std::vector<const char*>& out);
+		int  dwarfpp_srcfiles(Dwarf_Die die, std::vector<const char*>& out, unsigned *out_first);
 
 		/* ---- staged: frame / CFI (stubbed) ------------------------------- */
 		int  dwarf_get_fde_list(Dwarf_Debug dbg, Dwarf_Cie **cie_data,

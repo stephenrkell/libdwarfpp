@@ -573,6 +573,7 @@ namespace dwarf
 			// field order
 
 			Dwarf_Signed get_len() const { return handle.get_deleter().len; }
+			unsigned get_first() const { return 1; }
 			char * operator[](Dwarf_Signed i) { return copied_list.at(i).get(); }
 			char * operator[](Dwarf_Signed i) const { return copied_list.at(i).get(); }
 

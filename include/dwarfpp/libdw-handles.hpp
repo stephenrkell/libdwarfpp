@@ -508,9 +508,11 @@ namespace dwarf
 		{
 			vector<const char*> copied_list;
 			Dwarf_Debug dbg;
+			unsigned first = 1;
 
 			Dwarf_Debug get_dbg() const { return dbg; }
 			Dwarf_Signed get_len() const { return (Dwarf_Signed) copied_list.size(); }
+			unsigned get_first() const { return first; }
 			char * operator[](Dwarf_Signed i)       { return const_cast<char*>(copied_list.at(i)); }
 			char * operator[](Dwarf_Signed i) const { return const_cast<char*>(copied_list.at(i)); }
 
@@ -540,7 +542,7 @@ namespace dwarf
 		inline StringList::StringList(const Die& d)
 		 : dbg(d.get_dbg())
 		{
-			int ret = dwarfpp_srcfiles(d.raw_handle(), copied_list);
+			int ret = dwarfpp_srcfiles(d.raw_handle(), copied_list, &first);
 			/* DW_DLV_NO_ENTRY -> no source files: a valid, empty list. Only a
 			 * real error throws. */
 			if (ret == DW_DLV_ERROR) throw Error(current_dwarf_error, 0);
