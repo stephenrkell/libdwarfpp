@@ -3685,6 +3685,7 @@ namespace dwarf
 			// FIXME: guard on language? check only last member for C?
 			for (auto i_memb = members.first; i_memb != members.second; ++i_memb)
 			{
+				if (i_memb->get_declaration() && *i_memb->get_declaration()) continue;
 				auto t = i_memb->get_type();
 				auto opt_byte_size = t->calculate_byte_size();
 				if (!opt_byte_size)
