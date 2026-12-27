@@ -3180,7 +3180,7 @@ namespace dwarf
 		{
 			auto opt_byte_sz = this->calculate_byte_size();
 			pair<Dwarf_Unsigned, Dwarf_Unsigned> bit_size_and_offset = this->bit_size_and_offset();
-			return !(bit_size_and_offset.second == 0
+			return get_data_bit_offset() || !(bit_size_and_offset.second == 0
 				&& bit_size_and_offset.first == 8 * *opt_byte_sz);
 		}
 		
@@ -3973,6 +3973,13 @@ namespace dwarf
 			opt<encap::loclist> data_member_location 
 			 = self.is_a<data_member_die>() ? self.as_a<data_member_die>()->get_data_member_location()
 			 : opt<encap::loclist>();
+			opt<Dwarf_Unsigned> data_bit_offset
+			 = self.is_a<member_die>() ? self.as_a<member_die>()->get_data_bit_offset()
+			 : opt<Dwarf_Unsigned>();
+			if (!data_member_location && data_bit_offset)
+			{
+				return opt<Dwarf_Unsigned>(*data_bit_offset / 8);
+			}
 			if (!data_member_location)
 			{
 				// if we don't have a location for this field,
@@ -4788,7 +4795,7 @@ namespace dwarf
 			if (!bt->get_name()) return t;
 			
 			Dwarf_Unsigned effective_bit_size = opt_bsz ? *opt_bsz : bt_bit_size_and_offset.first;
-			Dwarf_Unsigned effective_bit_offset = opt_data_boff ? *opt_data_boff : 
+			Dwarf_Unsigned effective_bit_offset = opt_data_boff ? *opt_data_boff % 8 : 
 				opt_boff ? *opt_boff : bt_bit_size_and_offset.second;
 			
 			/* Decide whether to create -- need to search existing base types.
