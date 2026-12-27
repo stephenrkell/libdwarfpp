@@ -371,6 +371,8 @@ pair_type name[] = { \
 							make_decl(DW_AT_data_bit_offset, interp::constant|interp::UNSIGNED ) \
 							make_decl(DW_AT_const_expr, interp::flag ) \
 							make_decl(DW_AT_enum_class, interp::flag ) \
+							make_decl(DW_AT_call_return_pc, interp::address ) \
+							make_decl(DW_AT_call_pc, interp::address ) \
 							last_decl(DW_AT_linkage_name, interp::string )
 
 		MAKE_LOOKUP(forward_name_mapping_t, attr_forward_tbl, PAIR_ENTRY_FORWARDS_VARARGS, PAIR_ENTRY_FORWARDS_VARARGS_LAST, ATTR_DECL_LIST);
