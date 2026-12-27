@@ -4785,25 +4785,40 @@ namespace dwarf
 			opt<Dwarf_Unsigned> opt_bsz = get_bit_size();
 			opt<Dwarf_Unsigned> opt_boff = get_bit_offset();
 			opt<Dwarf_Unsigned> opt_data_boff = get_data_bit_offset();
-			iterator_df<type_die> t = find_type();
+			iterator_df<type_die> declared_t = find_type();
 			
-			if (!t.is_a<base_type_die>()) return t;
-			auto bt = t.as_a<base_type_die>();
+			/* Typedefs, qualifiers and enums all have an integer type underneath. */
+			iterator_df<type_die> t = declared_t ? declared_t->get_concrete_type() : declared_t;
+			if (t.is_a<enumeration_type_die>())
+			{
+				auto explicit_t = t.as_a<enumeration_type_die>()->find_type();
+				t = explicit_t ? explicit_t : t.enclosing_cu()->implicit_enum_base_type();
+				if (t) t = t->get_concrete_type();
+			}
+			/* If the DWARF doesn't say what is underneath an enum, call it an int. */
+			iterator_df<base_type_die> bt = t.is_a<base_type_die>() ? t.as_a<base_type_die>() : iterator_base::END;
+			string name = !bt ? "int" : bt->get_name() ? *bt->get_name() : bt->get_canonical_name();
+			Dwarf_Unsigned encoding = bt ? bt->get_encoding() : DW_ATE_signed;
 			
-			pair<Dwarf_Unsigned, Dwarf_Unsigned> bt_bit_size_and_offset = bt->bit_size_and_offset();
-			
-			if (!bt->get_name()) return t;
+			pair<Dwarf_Unsigned, Dwarf_Unsigned> bt_bit_size_and_offset = bt ? bt->bit_size_and_offset()
+				: make_pair(8 * *declared_t->calculate_byte_size(), (Dwarf_Unsigned) 0);
 			
 			Dwarf_Unsigned effective_bit_size = opt_bsz ? *opt_bsz : bt_bit_size_and_offset.first;
 			Dwarf_Unsigned effective_bit_offset = opt_data_boff ? *opt_data_boff % 8 : 
-				opt_boff ? *opt_boff : bt_bit_size_and_offset.second;
+				bt_bit_size_and_offset.second;
+			if (!opt_data_boff && opt_boff)
+			{
+				/* DW_AT_bit_offset counts from the storage unit's most significant bit. */
+				Dwarf_Unsigned storage_size = has_attr(DW_AT_byte_size) ? attr(DW_AT_byte_size).get_unsigned()
+					: *declared_t->calculate_byte_size();
+				effective_bit_offset = 8 * storage_size - *opt_boff - effective_bit_size;
+			}
 			
 			/* Decide whether to create -- need to search existing base types.
 			 * HACK: use naming and visible_named_grandchildren:
 			 * Varied-width/size types should always have the same name as the full-width one.
 			 * To exploit the cache in resolve_all_visible_from_root, I added a new method
 			 * find_all_visible_named_grandchildren() that takes a name. */
-			auto name = *bt->get_name();
 			vector<iterator_base> all_found = get_root().find_all_visible_grandchildren_named(name);
 			debug() << "Found " << all_found.size() 
 				<< " (in any CU) matching '" << name << "'" << std::endl;
@@ -4832,13 +4847,13 @@ namespace dwarf
 					auto created = get_root().make_new(cu, DW_TAG_base_type);
 					auto& attrs = dynamic_cast<core::in_memory_abstract_die&>(created.dereference())
 						.attrs();
-					encap::attribute_value v_name(*bt->get_name()); // must have a name
+					encap::attribute_value v_name(name); // must have a name
 					attrs.insert(make_pair(DW_AT_name, v_name));
 					encap::attribute_value v_bit_size(effective_bit_size);
 					attrs.insert(make_pair(DW_AT_bit_size, v_bit_size));
 					encap::attribute_value v_bit_offset(effective_bit_offset);
 					attrs.insert(make_pair(DW_AT_data_bit_offset, v_bit_offset));
-					encap::attribute_value v_encoding(bt->get_encoding());
+					encap::attribute_value v_encoding(encoding);
 					attrs.insert(make_pair(DW_AT_encoding, v_encoding));
 					Dwarf_Unsigned effective_byte_size = 
 						((effective_bit_offset + effective_bit_size) % 8 == 0) ?
