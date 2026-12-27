@@ -378,6 +378,7 @@ namespace dwarf
 		}
 		std::ostream& address_holding_type_die::print_abstract_name(std::ostream& s) const
 		{
+			if (get_name() && !get_type()) { s << *get_name(); return s; }
 			switch (get_tag())
 			{
 				case DW_TAG_pointer_type:
