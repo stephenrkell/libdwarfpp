@@ -204,7 +204,8 @@ pair_type name[] = { \
 							make_pair(DW_TAG_shared_type) /* DWARF3f */ \
 							make_pair(DW_TAG_type_unit) /* DWARF4 */ \
 							make_pair(DW_TAG_rvalue_reference_type) /* DWARF4 */ \
-							last_pair(DW_TAG_template_alias) /* DWARF4 */
+							make_pair(DW_TAG_template_alias) /* DWARF4 */ \
+							last_pair(DW_TAG_atomic_type) /* DWARF5 */
 
 		MAKE_LOOKUP(forward_name_mapping_t, tag_forward_tbl, PAIR_ENTRY_FORWARDS, PAIR_ENTRY_FORWARDS_LAST, TAG_PAIR_LIST);
 		MAKE_LOOKUP(inverse_name_mapping_t, tag_inverse_tbl, PAIR_ENTRY_BACKWARDS, PAIR_ENTRY_BACKWARDS_LAST, TAG_PAIR_LIST);
@@ -236,6 +237,7 @@ pair_type name[] = { \
 				|| tag == DW_TAG_interface_type
 				|| tag == DW_TAG_unspecified_type
 				|| tag == DW_TAG_shared_type
+				|| tag == DW_TAG_atomic_type
 				|| tag == DW_TAG_thrown_type
 				|| tag == DW_TAG_rvalue_reference_type;
 		}
@@ -247,6 +249,7 @@ pair_type name[] = { \
 				|| tag == DW_TAG_volatile_type
 				|| tag == DW_TAG_restrict_type
 				|| tag == DW_TAG_shared_type
+				|| tag == DW_TAG_atomic_type
 				|| tag == DW_TAG_thrown_type
 				|| tag == DW_TAG_rvalue_reference_type;
 		}

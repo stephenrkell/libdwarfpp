@@ -240,6 +240,7 @@ tags = [ \
 ("partial_unit", ( [], [], ["basic"]  ) ), \
 ("imported_unit", ( [], [] , ["basic"] ) ), \
 ("condition", ( [], [], ["basic"]  ) ), \
-("shared_type", ( [], [], ["qualified_type"]  ) ) \
+("shared_type", ( [], [], ["qualified_type"]  ) ), \
+("atomic_type", ( [], [], ["qualified_type"]  ) ) \
 ]
 tag_map = dict(tags)
