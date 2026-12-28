@@ -410,6 +410,7 @@ pair_type name[] = { \
 							make_decl(DW_FORM_sdata, interp::constant)  \
 							make_decl(DW_FORM_strp, interp::string)  \
 							make_decl(DW_FORM_udata, interp::constant)  \
+							make_decl(DW_FORM_implicit_const, interp::constant)  \
 							make_decl(DW_FORM_ref_addr, interp::reference)  \
 							make_decl(DW_FORM_ref1, interp::reference)  \
 							make_decl(DW_FORM_ref2, interp::reference)  \
