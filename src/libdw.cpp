@@ -593,19 +593,25 @@ namespace dwarf
 		} // anonymous namespace
 
 		/* A true location list: each entry is a parsed op vector plus its
-		 * [lopc,hipc) guard. The handle layer materialises each as an inline
-		 * Dwarf_Locdesc, so we hand back the parsed ops directly with no malloc. */
+		 * [lopc,hipc) guard, relative to the CU's low_pc as from libdwarf. The handle
+		 * layer materialises each as an inline Dwarf_Locdesc, so we hand back the
+		 * parsed ops directly with no malloc. */
 		int dwarfpp_loclist(Dwarf_Attribute attr, std::vector<LoclistEntry>& out)
 		{
 			out.clear();
 			ptrdiff_t off = 0;
 			::Dwarf_Addr base = 0, start = 0, end = 0;
 			::Dwarf_Op *ops = nullptr; size_t nops = 0;
+			::Dwarf_Die cu_die; ::Dwarf_Addr cu_low_pc = 0;
+			if (::dwarf_cu_die(L(attr)->cu, &cu_die, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr)
+				&& ::dwarf_lowpc(&cu_die, &cu_low_pc) != 0) cu_low_pc = 0;
 			while ((off = ::dwarf_getlocations(L(attr), off, &base, &start, &end,
 				&ops, &nops)) > 0)
 			{
 				LoclistEntry e;
-				e.lopc = start; e.hipc = end;
+				bool is_default = start == 0 && end == (::Dwarf_Addr) -1;
+				e.lopc = is_default ? start : start - cu_low_pc;
+				e.hipc = is_default ? end : end - cu_low_pc;
 				ops_to_loc_vector(ops, nops, e.ops);
 				out.push_back(std::move(e));
 			}
