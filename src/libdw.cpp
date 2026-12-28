@@ -56,8 +56,9 @@ namespace dwarf
 		 * plus the state we need to emulate libdwarf's stateful CU cursor. */
 		struct Dwarf_Debug_s
 		{
-			::Dwarf *dw;
-			::Elf *elf;            // non-null only if we opened it ourselves
+			::Dwarf *dw;           // null if the file has frame info but no DWARF
+			::Elf *elf;
+			bool owns_elf;         // did we open it ourselves?
 			int fd;                // -1 unless we opened it
 			::Dwarf_Off next_cu_off;        // arg for the next dwarf_next_unit
 			::Dwarf_Off current_cu_die_off; // DIE offset of the current CU
@@ -133,6 +134,26 @@ namespace dwarf
 			}
 		}
 
+		static ::Elf_Scn *find_section(::Elf *e, const char *name, GElf_Shdr *sh)
+		{
+			size_t shstrndx = 0;
+			if (::elf_getshdrstrndx(e, &shstrndx) != 0) return nullptr;
+			for (::Elf_Scn *scn = nullptr; (scn = ::elf_nextscn(e, scn)); )
+			{
+				if (!::gelf_getshdr(scn, sh)) continue;
+				const char *nm = ::elf_strptr(e, shstrndx, sh->sh_name);
+				if (nm && std::strcmp(nm, name) == 0) return scn;
+			}
+			return nullptr;
+		}
+
+		static bool has_eh_frame(::Elf *e)
+		{
+			GElf_Shdr sh;
+			return find_section(e, ".eh_frame", &sh)
+				&& sh.sh_type != SHT_NOBITS && sh.sh_size > 0;
+		}
+
 		int dwarf_init(int fd, int /*access*/, Dwarf_Handler /*errhand*/,
 			Dwarf_Ptr /*errarg*/, Dwarf_Debug *ret_dbg, Dwarf_Error * /*error*/)
 		{
@@ -146,9 +167,9 @@ namespace dwarf
 			if (!e) return DW_DLV_ERROR;
 			apply_debug_relocations(e);
 			::Dwarf *dw = ::dwarf_begin_elf(e, DWARF_C_READ, nullptr);
-			if (!dw) { ::elf_end(e); return DW_DLV_ERROR; }
+			if (!dw && !has_eh_frame(e)) { ::elf_end(e); return DW_DLV_ERROR; }
 			Dwarf_Debug dbg = new Dwarf_Debug_s();
-			dbg->dw = dw; dbg->elf = e; dbg->fd = -1;
+			dbg->dw = dw; dbg->elf = e; dbg->owns_elf = true; dbg->fd = -1;
 			dbg->next_cu_off = 0; dbg->current_cu_die_off = 0; dbg->have_current = false;
 			*ret_dbg = dbg;
 			return DW_DLV_OK;
@@ -158,12 +179,12 @@ namespace dwarf
 			Dwarf_Handler /*errhand*/, Dwarf_Ptr /*errarg*/,
 			Dwarf_Debug *ret_dbg, Dwarf_Error * /*error*/)
 		{
-			::Dwarf *dw = ::dwarf_begin_elf(reinterpret_cast< ::Elf*>(elf),
-				DWARF_C_READ, nullptr);
-			if (!dw) return DW_DLV_ERROR;
-			apply_debug_relocations(reinterpret_cast< ::Elf*>(elf));
+			::Elf *e = reinterpret_cast< ::Elf*>(elf);
+			::Dwarf *dw = ::dwarf_begin_elf(e, DWARF_C_READ, nullptr);
+			if (!dw && !has_eh_frame(e)) return DW_DLV_ERROR;
+			apply_debug_relocations(e);
 			Dwarf_Debug dbg = new Dwarf_Debug_s();
-			dbg->dw = dw; dbg->elf = nullptr; dbg->fd = -1;
+			dbg->dw = dw; dbg->elf = e; dbg->owns_elf = false; dbg->fd = -1;
 			dbg->next_cu_off = 0; dbg->current_cu_die_off = 0; dbg->have_current = false;
 			*ret_dbg = dbg;
 			return DW_DLV_OK;
@@ -174,7 +195,7 @@ namespace dwarf
 			if (dbg)
 			{
 				if (dbg->dw) ::dwarf_end(dbg->dw);
-				if (dbg->elf) ::elf_end(dbg->elf); // only set if we opened it
+				if (dbg->owns_elf) ::elf_end(dbg->elf);
 				delete dbg;
 			}
 			return DW_DLV_OK;
@@ -183,9 +204,7 @@ namespace dwarf
 		int dwarf_get_elf(Dwarf_Debug dbg, Elf_opaque_in_libdwarf **elf,
 			Dwarf_Error * /*error*/)
 		{
-			::Elf *e = ::dwarf_getelf(dbg->dw);
-			if (!e) return DW_DLV_ERROR;
-			*elf = reinterpret_cast<Elf_opaque_in_libdwarf*>(e);
+			*elf = reinterpret_cast<Elf_opaque_in_libdwarf*>(dbg->elf);
 			return DW_DLV_OK;
 		}
 
@@ -199,6 +218,7 @@ namespace dwarf
 			Dwarf_Half *offset_size, Dwarf_Half *extension_size,
 			Dwarf_Unsigned *next_cu_header_offset, Dwarf_Error * /*error*/)
 		{
+			if (!dbg->dw) return DW_DLV_NO_ENTRY;
 			::Dwarf_Off next_off = 0;
 			size_t header_size = 0;
 			::Dwarf_Half version = 0;
@@ -229,6 +249,7 @@ namespace dwarf
 
 		int dwarfpp_cu_die(Dwarf_Debug dbg, Dwarf_Die out)
 		{
+			if (!dbg->dw) return DW_DLV_ERROR;
 			if (!dbg->have_current) return DW_DLV_NO_ENTRY;
 			if (::dwarf_offdie(dbg->dw, dbg->current_cu_die_off, L(out)) == nullptr)
 				return DW_DLV_ERROR;
@@ -251,6 +272,7 @@ namespace dwarf
 
 		int dwarfpp_offdie(Dwarf_Debug dbg, Dwarf_Off off, Dwarf_Die out)
 		{
+			if (!dbg->dw) return DW_DLV_ERROR;
 			if (::dwarf_offdie(dbg->dw, off, L(out)) == nullptr) return DW_DLV_ERROR;
 			return DW_DLV_OK;
 		}
@@ -792,22 +814,12 @@ namespace dwarf
 			Dwarf_Cie **cie_data, Dwarf_Signed *cie_count,
 			Dwarf_Fde **fde_data, Dwarf_Signed *fde_count)
 		{
-			::Elf *elf = ::dwarf_getelf(dbg->dw);
-			if (!elf) return DW_DLV_NO_ENTRY;
-			size_t shstrndx = 0;
-			if (::elf_getshdrstrndx(elf, &shstrndx) != 0) return DW_DLV_NO_ENTRY;
-			const char *want = eh ? ".eh_frame" : ".debug_frame";
-			Elf_Scn *scn = nullptr; Elf_Data *data = nullptr;
-			::GElf_Addr sh_addr = 0; bool found = false;
-			for (Elf_Scn *s = nullptr; (s = ::elf_nextscn(elf, s)); )
-			{
-				::GElf_Shdr sh;
-				if (!::gelf_getshdr(s, &sh)) continue;
-				const char *nm = ::elf_strptr(elf, shstrndx, sh.sh_name);
-				if (nm && strcmp(nm, want) == 0) { scn = s; sh_addr = sh.sh_addr; found = true; break; }
-			}
-			if (!found) return DW_DLV_NO_ENTRY;
-			data = ::elf_getdata(scn, nullptr);
+			::Elf *elf = dbg->elf;
+			::GElf_Shdr sh;
+			Elf_Scn *scn = find_section(elf, eh ? ".eh_frame" : ".debug_frame", &sh);
+			if (!scn) return DW_DLV_NO_ENTRY;
+			::GElf_Addr sh_addr = sh.sh_addr;
+			Elf_Data *data = ::elf_getdata(scn, nullptr);
 			if (!data || !data->d_buf) return DW_DLV_NO_ENTRY;
 			const uint8_t *sec = static_cast<const uint8_t*>(data->d_buf);
 			unsigned char *eident = reinterpret_cast<unsigned char*>(::elf_getident(elf, nullptr));
