@@ -378,6 +378,7 @@ namespace dwarf
 		}
 		std::ostream& address_holding_type_die::print_abstract_name(std::ostream& s) const
 		{
+			if (get_name() && !get_type()) { s << *get_name(); return s; }
 			switch (get_tag())
 			{
 				case DW_TAG_pointer_type:
@@ -3685,6 +3686,7 @@ namespace dwarf
 			// FIXME: guard on language? check only last member for C?
 			for (auto i_memb = members.first; i_memb != members.second; ++i_memb)
 			{
+				if (i_memb->get_declaration() && *i_memb->get_declaration()) continue;
 				auto t = i_memb->get_type();
 				auto opt_byte_size = t->calculate_byte_size();
 				if (!opt_byte_size)
@@ -4998,6 +5000,11 @@ namespace dwarf
 				case DW_LANG_C89:
 				case DW_LANG_C_plus_plus:
 				case DW_LANG_C99:
+				/* DWARF 5 */
+				case DW_LANG_C11:
+				case DW_LANG_C_plus_plus_03:
+				case DW_LANG_C_plus_plus_11:
+				case DW_LANG_C_plus_plus_14:
 					return (!t || (t.is_a<unspecified_type_die>() && 
 								(!t.name_here() || *t.name_here() == "void")))
 						|| (t.is_a<base_type_die>() &&
@@ -5122,6 +5129,11 @@ namespace dwarf
 				case DW_LANG_C89:
 				case DW_LANG_C_plus_plus:
 				case DW_LANG_C99:
+				/* DWARF 5 */
+				case DW_LANG_C11:
+				case DW_LANG_C_plus_plus_03:
+				case DW_LANG_C_plus_plus_11:
+				case DW_LANG_C_plus_plus_14:
 					return opt<Dwarf_Unsigned>(0UL);
 				case DW_LANG_Fortran77:
 				case DW_LANG_Fortran90:
@@ -5140,7 +5152,12 @@ namespace dwarf
 				case DW_LANG_C:
 				case DW_LANG_C89:
 				case DW_LANG_C_plus_plus:
-				case DW_LANG_C99: {
+				case DW_LANG_C99:
+				/* DWARF 5 */
+				case DW_LANG_C11:
+				case DW_LANG_C_plus_plus_03:
+				case DW_LANG_C_plus_plus_11:
+				case DW_LANG_C_plus_plus_14: {
 					const char *attempts[] = { "signed int", "int" };
 					size_t total_attempts = sizeof attempts / sizeof attempts[0];
 					for (unsigned i_attempt = 0; i_attempt < total_attempts; ++i_attempt)
@@ -5181,7 +5198,12 @@ namespace dwarf
 				case DW_LANG_C:
 				case DW_LANG_C89:
 				case DW_LANG_C_plus_plus:
-				case DW_LANG_C99: {
+				case DW_LANG_C99:
+				/* DWARF 5 */
+				case DW_LANG_C11:
+				case DW_LANG_C_plus_plus_03:
+				case DW_LANG_C_plus_plus_11:
+				case DW_LANG_C_plus_plus_14: {
 					const char *attempts[] = { "unsigned int", "unsigned" };
 					size_t total_attempts = sizeof attempts / sizeof attempts[0];
 					for (unsigned i_attempt = 0; i_attempt < total_attempts; ++i_attempt)
