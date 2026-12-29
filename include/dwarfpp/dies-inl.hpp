@@ -28,11 +28,16 @@ namespace dwarf
 		{
 			StringList names(d);
 			//if (!names) throw Error(current_dwarf_error, 0);
-			/* Source file numbers in DWARF are indexed starting from 1. 
-			 * Source file zero means "no source file".
-			 * However, our array filesbuf is indexed beginning zero! */
-			assert(o <= names.get_len()); // FIXME: how to report error? ("throw No_entry();"?)
-			return names[o - 1];
+			/* Source file numbers start from 1 before DWARF 5, where zero means
+			 * "no source file". However, our array is indexed beginning zero! */
+			assert(o < names.get_first() + names.get_len()); // FIXME: how to report error? ("throw No_entry();"?)
+			return names[o - names.get_first()];
+		}
+
+		inline unsigned compile_unit_die::source_file_first() const
+		{
+			StringList names(d);
+			return names.get_first();
 		}
 
 		inline unsigned compile_unit_die::source_file_count() const

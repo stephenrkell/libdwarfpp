@@ -1,7 +1,7 @@
 /* dwarfpp: C++ binding for a useful subset of libdwarf, plus extra goodies.
- * 
- * libdwarf-handles.cpp: short libdwarf-specific handle methods
  *
+ * libdwarf-handles.cpp: short libdwarf-specific handle methods
+ * 
  * Copyright (c) 2008--17, Stephen Kell. For licensing information, see the
  * LICENSE file in the root of the libdwarfpp tree.
  */
@@ -12,7 +12,7 @@
 
 #include "dwarfpp/abstract.hpp"
 #include "dwarfpp/abstract-inl.hpp"
-#include "dwarfpp/libdwarf-handles.hpp"
+#include "dwarfpp/handles.hpp"
 #include "dwarfpp/root.hpp"
 #include "dwarfpp/root-inl.hpp"
 #include "dwarfpp/iter.hpp"
@@ -24,12 +24,12 @@ namespace dwarf
 {
 	namespace core
 	{
-		Die::handle_type 
+		Die::handle_type
 		Die::try_construct(root_die& r, const iterator_base& it) /* siblingof */
 		{
 			raw_handle_type returned;
-			if (!dynamic_cast<Die *>(&it.get_handle())) return handle_type(nullptr, deleter(nullptr, r));
-			int ret = dwarf_siblingof(r.dbg.handle.get(), dynamic_cast<Die&>(it.get_handle()).handle.get(), 
+			if (!it.get_handle_die()) return handle_type(nullptr, deleter(nullptr, r));
+			int ret = dwarf_siblingof(r.dbg.handle.get(), (*it.get_handle_die()).handle.get(),
 			    &returned, &current_dwarf_error);
 			if (ret == DW_DLV_OK) return handle_type(returned, deleter(r.dbg.handle.get(), r));
 			else return handle_type(nullptr, deleter(nullptr, r));
@@ -48,8 +48,8 @@ namespace dwarf
 		{
 			raw_handle_type returned;
 			root_die& r = it.get_root();
-			if (!dynamic_cast<Die *>(&it.get_handle())) return handle_type(nullptr, deleter(nullptr, r));
-			int ret = dwarf_child(dynamic_cast<Die&>(it.get_handle()).handle.get(), &returned, &current_dwarf_error);
+			if (!it.get_handle_die()) return handle_type(nullptr, deleter(nullptr, r));
+			int ret = dwarf_child((*it.get_handle_die()).handle.get(), &returned, &current_dwarf_error);
 			if (ret == DW_DLV_OK) return handle_type(returned, deleter(it.get_root().dbg.handle.get(), r));
 			else return handle_type(nullptr, deleter(nullptr, r));
 		}
@@ -257,11 +257,11 @@ namespace dwarf
 		
 		Dwarf_Half Attribute::form_here() const
 		{
-			Dwarf_Half form; 
+			Dwarf_Half form;
 			int ret = dwarf_whatform(handle.get(), &form, &current_dwarf_error);
 			assert(ret == DW_DLV_OK);
 			return form;
 		}
-	
+
 	}
 }

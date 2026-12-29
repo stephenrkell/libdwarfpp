@@ -932,6 +932,7 @@ end_class(with_data_members)
 public: \
 inline std::string source_file_name(unsigned o) const; \
 opt<std::string> source_file_fq_pathname(unsigned o) const; \
+inline unsigned source_file_first() const; \
 inline unsigned source_file_count() const; \
 /* We define fields and getters for the per-CU info (NOT attributes) */ \
 /* available from libdwarf. These will be filled in by root_die::make_payload(). */ \
